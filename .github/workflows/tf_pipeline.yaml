@@ -1,0 +1,37 @@
+name: Terraform Pipeline
+on:
+  # push:
+  #   branches:
+  #     - 'main'
+  #   paths-ignore:
+  #     - '.github/**'
+  #     - 'RBAC/**'
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: code-checkout
+        uses: actions/checkout@v7
+
+        # configure aws with iam user
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+        # update kubeconfig
+      - name: Setup TF
+        uses: hashicorp/setup-terraform@v4
+
+        # initialise tf
+      - name: Terraform Init
+        run: terraform init
+
+        # apply TF
+      - name : TF apply
+        run: terraform apply -auto-approve  
+
+
