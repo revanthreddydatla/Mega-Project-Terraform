@@ -1,3 +1,14 @@
+# terraform {
+#   backend "s3" {
+#     bucket       = "my-terraform-state-bucket"
+#     key          = "dev/terraform.tfstate"
+#     region       = "us-east-1"
+#     encrypt      = true
+#     use_lockfile = true # Replaces the legacy DynamoDB lock table requirement
+#   }
+# }
+
+
 provider "aws" {
   region = "us-east-1"
 }
@@ -89,7 +100,7 @@ resource "aws_security_group" "devopsshack_node_sg" {
 resource "aws_eks_cluster" "devopsshack" {
   name     = "devopsshack-cluster"
   role_arn = aws_iam_role.devopsshack_cluster_role.arn
-
+  depends_on = [aws_iam_role_policy_attachment.devopsshack_cluster_role_policy]
   vpc_config {
     subnet_ids         = aws_subnet.devopsshack_subnet[*].id
     security_group_ids = [aws_security_group.devopsshack_cluster_sg.id]
@@ -100,6 +111,8 @@ resource "aws_eks_cluster" "devopsshack" {
 resource "aws_eks_addon" "ebs_csi_driver" {
   cluster_name    = aws_eks_cluster.devopsshack.name
   addon_name      = "aws-ebs-csi-driver"
+
+  depends_on = [aws_eks_node_group.devopsshack]
   
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
